@@ -39,4 +39,5 @@ build/
 
 # Credentials
 *service-account*.json
+/src/main/host_inputs.py
 *firebase-adminsdk*.json
