@@ -1,0 +1,80 @@
+@startuml
+title Device Connectivity Health — active component boundaries
+
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+
+package "Presentation / Streamlit" {
+  component "Entry point and\nauthentication guard\napp.py" as entry
+  component "Session-state adapter" as sessionAdapter
+  component "Sensing page view" as sensingView
+  component "Streamlit renderer" as sensingUi
+  component "Presenter and view models" as presenter
+}
+
+package "Domain" {
+  component "Administrator UID policy" as adminPolicy
+  component "Authenticated session value" as sessionValue
+}
+
+package "Application" {
+  component "Session policy" as sessionPolicy
+  component "Sensing administration\nuse case" as sensingUseCase
+  component "Live sensor status\nuse case" as liveUseCase
+  interface "Tenant / device repository ports" as tenantPorts
+  interface "Sensor event repository port" as eventPort
+  interface "Sensor connectivity status port" as statusPort
+}
+
+package "Composition roots" {
+  component "Application composition" as appComposition
+  component "Infrastructure composition" as infraComposition
+  component "Streamlit sensing composition" as streamlitComposition
+}
+
+package "Infrastructure adapters" {
+  component "Google Sheets repositories" as sheetsAdapter
+  component "Firebase RTDB repositories" as rtdbAdapter
+  component "AWS AppSync adapter" as appsyncAdapter
+}
+
+component "auth-firebase 0.1.0\nexternal package" as authPackage
+cloud "Firebase Authentication" as firebaseAuth
+database "Firebase RTDB" as firebaseDb
+cloud "Google Sheets API" as sheetsApi
+cloud "AWS AppSync" as appsyncApi
+
+entry ..> authPackage : uses public API
+authPackage --> firebaseAuth : identity authentication
+entry ..> adminPolicy : checks UID allowlist
+entry ..> sessionPolicy : validates / creates session
+entry ..> sessionAdapter : reads / clears session state
+sessionAdapter ..> sessionValue : stores value
+sessionPolicy ..> sessionValue : evaluates
+entry ..> appComposition : protected path only
+entry ..> infraComposition : cached construction after guard
+entry ..> streamlitComposition : builds page dependencies
+appComposition ..> sensingUseCase : assembles
+appComposition ..> liveUseCase : assembles
+sensingView ..> sensingUseCase : executes page flow
+sensingView ..> presenter : presents use-case result
+sensingUi ..> presenter : renders view model
+sensingUseCase ..> tenantPorts : requires
+liveUseCase ..> eventPort : requires
+liveUseCase ..> statusPort : requires
+infraComposition ..> sheetsAdapter : constructs
+infraComposition ..> rtdbAdapter : constructs
+infraComposition ..> appsyncAdapter : constructs
+sheetsAdapter ..|> tenantPorts
+rtdbAdapter ..|> eventPort
+appsyncAdapter ..|> statusPort
+sheetsAdapter --> sheetsApi
+rtdbAdapter --> firebaseDb
+appsyncAdapter --> appsyncApi
+
+note bottom of entry
+  Static dependencies and component assembly are shown.
+  Protected infrastructure and data access occur only after the guard.
+end note
+@enduml

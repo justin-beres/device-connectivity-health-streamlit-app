@@ -1,0 +1,47 @@
+@startuml
+title Device Connectivity Health — authorized connectivity monitoring flow
+
+start
+:Enter Streamlit execution;
+if (Session valid, unexpired, and UID authorized?) then (yes)
+  :Construct protected infrastructure and application dependencies;
+else (no)
+  :Stop protected path;
+  :Authenticate / reauthorize or show expiry/denial;
+  stop
+endif
+
+:Load tenant/customer profiles from Google Sheets;
+:Apply existing tenant exclusion and sorting rules;
+:Render customer selector;
+if (Customer selection changed?) then (yes)
+  :Streamlit reruns application;
+  :Revalidate session and authorization;
+endif
+:Resolve selected customer and retrieve device profiles;
+:Separate sensor and gateway profile data;
+:Collect sensor identifiers;
+
+while (More sensors?) is (yes)
+  :Request sensor connectivity status through AWS AppSync;
+  :Read most recent sensor event from Firebase RTDB;
+  :Combine returned state, status time, last-seen time,
+  and activation event;
+endwhile (no)
+
+:Presenter derives online/total, gateway,
+assigned/unassigned, and offline summary values;
+:Build sensor, gateway, and offline-sensor detail view models;
+:Render Device Connectivity Status screen;
+:Show summary metrics and offline percentage;
+:Render sensor profile tab;
+:Render gateway profile tab;
+:Render offline sensor tab and timestamps;
+stop
+
+note right
+  The activity is a static source trace, not a recorded production execution.
+  Connectivity state is taken from the existing adapter/use-case result;
+  no new thresholds or customer authorization rules are implied.
+end note
+@enduml

@@ -1,0 +1,83 @@
+@startuml
+title Device Connectivity Health — authentication and session lifecycle
+
+autonumber
+actor "Administrator" as admin
+participant "Streamlit browser session" as browser
+participant "app.py guard" as guard
+participant "Trusted config loader" as config
+participant "Session-state adapter" as state
+participant "auth-firebase package" as auth
+participant "Firebase Authentication" as firebase
+participant "UID authorization policy" as policy
+participant "Application session policy" as sessionPolicy
+participant "Protected renderer / composition" as protected
+
+== Each Streamlit execution ==
+admin -> browser : open / interact / refresh
+browser -> guard : run_application()
+guard -> config : load Firebase key, UID allowlist, timeout
+config --> guard : validated trusted settings
+guard -> state : get current session
+state --> guard : session or none
+
+alt existing session is structurally valid and unexpired
+  guard -> policy : exact UID allowlist check
+  policy --> guard : authorized / denied
+  alt UID still authorized
+    guard -> sessionPolicy : validate session and expiry
+    sessionPolicy --> guard : valid
+  else authorization removed
+    guard -> state : clear session; mark access denied
+    guard --> browser : stop protected path; show generic denial
+  end
+else no session, malformed session, or expired
+  guard -> state : clear invalid/expired session
+  guard -> auth : render login form
+  auth -> admin : collect email and password
+  admin --> auth : credentials
+  auth -> firebase : authenticate
+  alt authentication fails or service unavailable
+    firebase --> auth : failure
+    auth --> browser : safe authentication feedback
+    guard --> browser : stop; protected path not called
+  else authentication succeeds
+    firebase --> auth : authenticated identity (UID, email)
+    auth --> guard : successful result
+    guard -> policy : exact UID allowlist check
+    alt UID not authorized
+      policy --> guard : deny
+      guard -> state : clear app session
+      guard --> browser : generic access denied; stop
+    else UID authorized
+      policy --> guard : allow
+      guard -> sessionPolicy : create absolute UTC session
+      sessionPolicy --> guard : authorized session (configured duration)
+      guard -> state : store session
+      guard -> browser : rerun
+    end
+  end
+end
+
+== Authorized execution ==
+opt valid authorized session and no logout
+  guard -> browser : show logout control
+  admin -> browser : interact with dashboard
+  guard -> protected : initialize protected infrastructure
+  protected --> guard : customer/device page dependencies
+  guard --> browser : render connectivity dashboard
+end
+
+== Logout ==
+opt administrator requests logout
+  admin -> browser : click Log out
+  browser -> guard : logout branch before protected work
+  guard -> state : clear app session and protected state
+  guard -> browser : rerun to login form
+end
+
+note over guard,sessionPolicy
+  Expiry is absolute and checked on each execution;
+  reruns do not extend it. It is not Firebase token revocation.
+end note
+@enduml

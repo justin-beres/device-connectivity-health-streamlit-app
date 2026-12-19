@@ -1,0 +1,45 @@
+@startuml
+title Device Connectivity Health — evidenced runtime contexts
+
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+
+node "Windows AMD64 host\nOwner-confirmed local environment" as windows {
+  node "CPython 3.12.10\nStreamlit 1.68.0" as python {
+    artifact "Device Connectivity Health\nStreamlit process\n(app.py)" as app
+    artifact "auth-firebase 0.1.0\ninstalled dependency" as authpkg
+  }
+}
+
+node "Python 3.12 Bookworm\nDev Container configuration\nConfigured; not executed" as devcontainer #FFF2CC {
+  artifact "Streamlit application\nconfigured command only" as configuredApp
+}
+
+cloud "Firebase" as firebase {
+  component "Firebase Authentication" as firebaseAuth
+  database "Firebase Realtime Database" as firebaseRtdb
+}
+cloud "Google APIs" as google {
+  component "Google Sheets API" as sheets
+}
+cloud "AWS" as aws {
+  component "AWS AppSync" as appsync
+}
+
+app ..> authpkg : package dependency
+authpkg --> firebaseAuth : authenticate identity
+app --> firebaseRtdb : protected device/event reads
+app --> sheets : protected customer/device reads
+app --> appsync : protected connectivity status queries
+
+note bottom of devcontainer
+  Configuration exists in .devcontainer/devcontainer.json.
+  This environment is not represented as tested or deployed.
+end note
+
+note bottom of app
+  No production hosting topology is established by repository evidence.
+  Google Sheets credentials are configured with a read/write OAuth scope.
+end note
+@enduml
