@@ -1,21 +1,5 @@
 # /src/main/application_service_containers/fetch_repos_service.py
 
-# --- ACCESS
-
-from src.application.services.access.get_user_tenant_services import (
-    FetchUserTenantMembershipService,
-    FetchUserTenantRoleAssignmentService,
-)
-
-from src.application.services.access.get_roles_service import (
-    FetchRolePermissionService,
-    FetchRoleResourceScopeService,
-)
-
-from src.application.services.access.get_user_resource_service import (
-    FetchUserResourceAssignmentService
-)
-
 # --- DEVICE
 
 from src.application.services.sensing.get_device_admin_service import (
@@ -96,43 +80,9 @@ class FetchRepositoryService:
             infrastructure: InfrastructureContainer,
     ):
         self._infrastructure = infrastructure
-        self._access_repos = infrastructure.access_repository
         self._device_repos = infrastructure.device_admin_repository
         self._sensing_repos = infrastructure.sensing_repositories
         self._tenant_repos = infrastructure.tenant_repository
-
-    # --- ACCESS
-
-    def fetch_user_tenant_membership_service(self):
-        return FetchUserTenantMembershipService(
-            user_tenant_membership_repository=(
-                self._access_repos.user_tenant_membership_repository
-            ))
-
-    def fetch_user_tenant_role_assignment_service(self):
-        return FetchUserTenantRoleAssignmentService(
-            user_tenant_role_assignment_repository=(
-                self._access_repos.user_tenant_role_assignment_repository
-            ))
-
-    def fetch_role_permission_service(self):
-        return FetchRolePermissionService(
-            role_permission_repository=(
-                self._access_repos.role_permission_repository
-            ))
-
-    def fetch_role_resource_scope_service(self):
-        return FetchRoleResourceScopeService(
-            role_resource_scope_repository=(
-                self._access_repos.role_resource_scope_repository
-            )
-        )
-
-    def fetch_user_resource_assignment_service(self):
-        return FetchUserResourceAssignmentService(
-            user_resource_assignment_repository=(
-                self._access_repos.user_resource_assignment_repository
-            ))
 
     # --- DEVICE
 

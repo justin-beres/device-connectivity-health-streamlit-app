@@ -6,8 +6,6 @@ from typing import Any
 from src.infrastructure.config.aws_settings_loader import load_appsync_settings
 from src.infrastructure.config.firebase_settings_loader import (
     load_firebase_admin_settings,
-    load_firebase_client_settings,
-    load_firebase_web_settings,
 )
 
 from src.infrastructure.config.google_settings_loader import (
@@ -25,8 +23,6 @@ from src.infrastructure.config.secret_provider import SecretProvider
 
 from src.infrastructure.config.settings_model import (
     FirebaseAdminSettings,
-    FirebaseClientSettings,
-    FirebaseWebSettings,
     Settings, AppSynSettings,
     # M365Settings,
 )
@@ -48,14 +44,6 @@ def load_settings(
     firebase_admin: FirebaseAdminSettings = load_firebase_admin_settings(
         secret_provider=secret_provider)
 
-    firebase_client: FirebaseClientSettings = load_firebase_client_settings(
-        secret_provider=secret_provider)
-
-    firebase_web: FirebaseWebSettings = load_firebase_web_settings(
-        secret_provider=secret_provider,
-        client=firebase_client,
-    )
-
     appsync: AppSynSettings = load_appsync_settings(
         secret_provider=secret_provider)
 
@@ -68,8 +56,6 @@ def load_settings(
         google_service_account=google_service_account,
         spreadsheet_ids_by_file=spreadsheet_ids_by_file,
 
-        firebase_client=firebase_client,
-        firebase_web=firebase_web,
         firebase_admin=firebase_admin,
 
         # m365_authentication=m365_auth,

@@ -29,10 +29,6 @@ from src.main.infrastructure_containers.firebase_rtdb import (
     build_realtime_database_adapter,
 )
 
-from src.main.infrastructure_containers.sheets_repo_access import (
-    GoogleSheetsAccessRepositories,
-    build_google_sheets_access_repositories,
-)
 from src.main.infrastructure_containers.sheets_repo_device_admin import (
     GoogleSheetsDeviceAdminRepositories,
     build_google_sheets_device_admin_repositories,
@@ -42,10 +38,6 @@ from src.main.infrastructure_containers.sheets_repo_device_admin import (
 from src.main.infrastructure_containers.sheets_repo_tenant import (
     GoogleSheetsTenantRepositories,
     build_google_sheets_tenant_repositories,
-)
-from src.main.infrastructure_containers.sheets_repo_user import (
-    GoogleSheetsUserRepositories,
-    build_google_sheets_user_repositories,
 )
 
 from src.main.infrastructure_containers.firebase_repositories import (
@@ -66,10 +58,8 @@ class InfrastructureContainer:
     rtdb: RealtimeDatabasePort
     sensing_repositories: FirebaseSensingRepositories
 
-    access_repository: GoogleSheetsAccessRepositories
     device_admin_repository: GoogleSheetsDeviceAdminRepositories
     tenant_repository: GoogleSheetsTenantRepositories
-    user_repository: GoogleSheetsUserRepositories
 
 
 def build_infrastructure_container(
@@ -96,12 +86,6 @@ def build_infrastructure_container(
 
     # --- GOOGLE SHEETS REPOSITORIES
 
-    access_repos: GoogleSheetsAccessRepositories = (
-        build_google_sheets_access_repositories(
-            settings=settings,
-            app_config=app_config,
-        ))
-
     device_admin_repos: GoogleSheetsDeviceAdminRepositories = (
         build_google_sheets_device_admin_repositories(
             settings=settings,
@@ -116,12 +100,6 @@ def build_infrastructure_container(
         ))
 
 
-    user_repos: GoogleSheetsUserRepositories = (
-        build_google_sheets_user_repositories(
-            settings=settings,
-            app_config=app_config,
-        ))
-
 
     # --- ASSIGN PRESENTERS
 
@@ -133,8 +111,6 @@ def build_infrastructure_container(
         rtdb=fb_rtdb,
         sensing_repositories=sensing_repos,
 
-        access_repository=access_repos,
         device_admin_repository=device_admin_repos,
         tenant_repository=tenant_repos,
-        user_repository=user_repos,
     )

@@ -17,7 +17,6 @@ class AppConfigLoader:
         "tables_access",
         "tables_device",
         "tables_tenant",
-        "tables_user",
     )
 
     @staticmethod

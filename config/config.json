@@ -1,35 +1,10 @@
 {
   "google_sheets": {
     "tables_access": {
-      "user_tenant_membership": {
-        "file_name": "access_admin",
-        "worksheet_name": "user_tenant_membership",
-        "worksheet_range": "A1:H"
-      },
-      "user_tenant_role_assignment": {
-        "file_name": "access_admin",
-        "worksheet_name": "user_tenant_role_assignment",
-        "worksheet_range": "A1:H"
-      },
-      "role_permission": {
-        "file_name": "access_admin",
-        "worksheet_name": "role_permission",
-        "worksheet_range": "A1:B"
-      },
-      "user_resource_assignment": {
-        "file_name": "access_admin",
-        "worksheet_name": "user_resource_assignment",
-        "worksheet_range": "A1:J"
-      },
       "resident_sensor_link": {
         "file_name": "access_admin",
         "worksheet_name": "resident_sensor_link",
         "worksheet_range": "A1:G"
-      },
-      "role_resource_scope": {
-        "file_name": "access_admin",
-        "worksheet_name": "role_resource_scope",
-        "worksheet_range": "A1:C"
       },
       "resident_gateway_link": {
         "file_name": "access_admin",
@@ -49,13 +24,6 @@
         "file_name": "tenant_admin",
         "worksheet_name": "tenant_profile",
         "worksheet_range": "A1:J"
-      }
-    },
-    "tables_user": {
-      "user_profile": {
-        "file_name": "user_admin",
-        "worksheet_name": "user_profile",
-        "worksheet_range": "A1:F"
       }
     }
   }

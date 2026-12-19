@@ -12,26 +12,11 @@ class AppSynSettings:
     endpoint: str
 
 
-@dataclass(frozen=True, slots=True)
-class FirebaseClientSettings:
-    api_key: str
-    auth_domain: str
-    project_id: str
-    app_id: str
-
-
 @dataclass(frozen=True)
 class FirebaseAdminSettings:
     database_url: str
     service_account_info: dict[str, Any]
 
-
-@dataclass(frozen=True, slots=True)
-class FirebaseWebSettings:
-    client: FirebaseClientSettings
-    database_url: str
-    storage_bucket: str
-    messaging_sender_id: str
 
 """
 @dataclass(frozen=True)
@@ -50,8 +35,6 @@ class Settings:
     google_service_account: Mapping[str, str]
     spreadsheet_ids_by_file: Mapping[str, str]
 
-    firebase_client: FirebaseClientSettings
-    firebase_web: FirebaseWebSettings
     firebase_admin: FirebaseAdminSettings
 
     # m365_authentication: M365Settings
