@@ -4,14 +4,21 @@ Internal, read-only Streamlit dashboard for an approved Platform Administrator.
 
 ## Install and run
 
-Use Python 3.12.10 or another compatible Python 3.12 release. Install the dependencies from the repository root:
+Use Python 3.12.10, the verified runtime. Create the verification environment and install the hash-locked dependencies from the repository root:
 
 ```powershell
-python -m pip install -r requirements.txt
-python -m streamlit run src/gui/streamlit/app.py
+python -m venv .venv-verification
+.\.venv-verification\Scripts\python.exe -m pip install --require-hashes -r requirements.lock.txt
+.\.venv-verification\Scripts\python.exe -m streamlit run src/gui/streamlit/app.py
 ```
 
-The authentication dependency is the `auth-firebase` 0.1.0 wheel, pinned by its release URL and SHA-256 in `requirements.txt`.
+Direct runtime dependencies are declared in `pyproject.toml`; `requirements.txt` installs the local project from that metadata. `requirements.lock.txt` is the Windows AMD64 / CPython 3.12.10 lock generated from those declarations. It pins exact resolved versions and artifact SHA-256 hashes. The `auth-firebase` 0.1.0 wheel remains pinned by its release URL and SHA-256. Other operating systems are not covered by this lock.
+
+Run the offline tests with:
+
+```powershell
+.\.venv-verification\Scripts\python.exe -B -m unittest discover -s tests -v
+```
 
 ## Trusted configuration
 

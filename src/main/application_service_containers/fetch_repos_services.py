@@ -81,7 +81,6 @@ class FetchRepositoryService:
     ):
         self._infrastructure = infrastructure
         self._device_repos = infrastructure.device_admin_repository
-        self._sensing_repos = infrastructure.sensing_repositories
         self._tenant_repos = infrastructure.tenant_repository
 
     # --- DEVICE

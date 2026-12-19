@@ -24,10 +24,6 @@ from src.application.use_cases.sensing.live_status.get_sensor_connectivity_statu
     GetSensorLiveStatusUseCase,
 )
 
-from src.application.use_cases.sensing.trends.build_sensor_events_use_case import (
-    BuildSensorEventsUseCase,
-)
-
 from src.application.use_cases.tenant.get_tenant_profiles_uc import (
     GetTenantProfilesUseCase,
 )
@@ -73,8 +69,6 @@ class AppContainer:
     # presenter
 
     # get_user_sensing_account_use_case: GetResidentSensingProfileUseCase
-    build_sensor_event_timeline_use_case: BuildSensorEventsUseCase
-
     # --- DEVICE / SENSING ADMIN
 
     get_device_admin_use_case: GetDeviceAdministrationUseCase
@@ -166,12 +160,6 @@ def build_application_container(
         user_sensing_repository=sensing_repos.user_sensing_repository,
     )
 
-    # --- SENSOR EVENTS
-
-    build_sensor_events = BuildSensorEventsUseCase(
-        sensor_event_repository=sensing_repos.sensor_event_repository,
-    )
-
     get_connectivity_status = GetSensorLiveStatusUseCase(
         appsync_connectivity_port=infrastructure.appsync,
         sensor_event_repository=sensing_repos.sensor_event_repository,
@@ -204,8 +192,6 @@ def build_application_container(
         # get_patient_provider_profile_use_case=get_patient_provider_profile,
 
         # get_user_sensing_account_use_case=get_user_sensing_account,
-        build_sensor_event_timeline_use_case=build_sensor_events,
-
         get_device_admin_use_case=get_device_administration,
         get_sensor_connectivity_status_use_case=get_connectivity_status,
         build_sensing_admin_view_use_case=build_main_sensing_admin_view,
