@@ -1,80 +1,50 @@
-# /src/gui/streamlit/app.py
+"""Device Connectivity Status Streamlit application entry point."""
 
-from pathlib import Path
-
+from datetime import UTC, datetime
 import logging
-import streamlit as st
+from pathlib import Path
 import sys
+from typing import Any, Callable
 
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(PROJECT_ROOT))
-
-# --- APPLICATION
-
-from src.application.context import (
-    SessionContext,
-)
-
-from src.application.use_cases.access.access_scope_uc_dtos import (
-    BuildAccessScopeRequestDTO,
-    BuildAccessScopeResultDTO
-)
-
-# --- GUI
-
-from src.gui.streamlit.session.session_context_adapter import (
-    get_session_context,
-)
-from src.gui.streamlit.auth.login_form import LoginForm
-from src.gui.streamlit.routing.router import render_router
-
-from src.gui.streamlit.screens.sensing.sensing_dependencies import (
-    SensingPageDependencies
-)
-
-# --- COMPOSITION ROOT
-
-from src.main.compose_root_config import (
-    RuntimeConfiguration,
-    load_runtime_config,
-)
-
-from src.main.compose_root_authentication import (
-    AuthenticationContainer,
+import streamlit as st
+from auth_firebase import (
+    AuthenticationConfigurationError as PackageConfigurationError,
+    AuthenticationSettings,
     build_authentication_container,
 )
 
-from src.main.compose_root_infrastructure import (
-    InfrastructureContainer,
-    build_infrastructure_container,
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.application.security.session_policy import (
+    create_authenticated_session,
+    is_session_valid,
+)
+from src.domain.security.administrator_authorization import (
+    is_authorized_administrator,
+)
+from src.domain.security.authenticated_session import AuthenticatedSession
+from src.gui.streamlit.session.authenticated_session_adapter import (
+    AUTH_MESSAGE_KEY,
+    clear_authenticated_session,
+    get_authenticated_session,
+    store_authenticated_session,
+)
+from src.infrastructure.config.authentication_config import (
+    AuthenticationConfig,
+    AuthenticationConfigurationError,
+    load_authentication_config,
 )
 
-from src.main.compose_root_application import (
-    AppContainer,
-    build_application_container,
-)
-
-from src.main.streamlit_containers.compose_root_streamlit_sensing import (
-    build_sensing_page_dependencies
-)
-
-# --- PROGRAM
 
 _APP_NAME = "Alerta Home Device Connectivity"
-_DEFAULT_ROUTE_ID = "sensing"
-
-_PATH_FILE_FAVICON = PROJECT_ROOT / "src/gui/streamlit/static/favicon" / "favicon.ico"
-
-
-def configure_logging() -> None:
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(levelname)s |  %(message)s | %(filename)s:%(lineno)d",
-    )
+_PATH_FILE_FAVICON = PROJECT_ROOT / "src/gui/streamlit/static/favicon/favicon.ico"
+logger = logging.getLogger(__name__)
 
 
-def configure_page() -> None:
-    st.set_page_config(
+def configure_page(streamlit_api: Any = st) -> None:
+    streamlit_api.set_page_config(
         page_title=_APP_NAME,
         page_icon=_PATH_FILE_FAVICON,
         layout="wide",
@@ -82,154 +52,151 @@ def configure_page() -> None:
     )
 
 
-def initialize_session_state() -> None:
-    if "session_context" not in st.session_state:
-        st.session_state["session_context"] = SessionContext()
-
-
-def logout() -> None:
-    st.session_state["session_context"] = SessionContext()
-    st.rerun()
-
-
-def ensure_access_scope(
-        *,
-        session: SessionContext,
-        app_container: AppContainer,
-) -> SessionContext:
-    if session.user_context is None:
-        raise RuntimeError(
-            "Cannot build access scope without UserContext."
-        )
-
-    if session.access_scope is not None:
-        return session
-
-    request = BuildAccessScopeRequestDTO(
-        user_id=session.user_context.user_id,
-        tenant_id=session.user_context.tenant_id,
+def run_app() -> None:
+    run_application(
+        streamlit_api=st,
+        config_loader=load_authentication_config,
+        authentication_builder=build_authentication_container,
+        protected_renderer=render_protected_application,
+        clock=lambda: datetime.now(UTC),
     )
 
-    result: BuildAccessScopeResultDTO = (
-        app_container
-        .build_access_scope_use_case
-        .execute(request=request)
-    )
 
-    session.access_scope = result.access_scope
-    st.session_state["session_context"] = session
-
-    return session
-
-
-def render_authenticated_phase(
+def run_application(
         *,
-        session: SessionContext,
-        app_container: AppContainer,
-        # dashboard_dependencies: DashboardPageDependencies,
-        sensing_dependencies: SensingPageDependencies,
+        streamlit_api: Any,
+        config_loader: Callable[[], AuthenticationConfig],
+        authentication_builder: Callable[..., Any],
+        protected_renderer: Callable[[], None],
+        clock: Callable[[], datetime],
 ) -> None:
-    if session.access_scope is None:
-        raise RuntimeError(
-            "Authenticated phase requires AccessScope."
+    """Run the application with an explicit protected-data boundary."""
+    configure_page(streamlit_api)
+
+    try:
+        config = config_loader()
+    except (AuthenticationConfigurationError, PackageConfigurationError) as exc:
+        logger.error("Authentication configuration rejected: %s", type(exc).__name__)
+        clear_authenticated_session(streamlit_api.session_state)
+        streamlit_api.error(
+            "Authentication configuration is invalid. Contact the application administrator."
         )
+        streamlit_api.stop()
+        return
 
-    render_router(
-        # app_name=_APP_NAME,
-        # default_route=_DEFAULT_ROUTE_ID,
-        # container=app_container,
-        # access_scope=session.access_scope,
-        # dashboard_dependencies=dashboard_dependencies,
-        sensing_dependencies=sensing_dependencies,
+    now_utc = clock()
+    session: AuthenticatedSession | None = get_authenticated_session(
+        streamlit_api.session_state
     )
+    if session is not None:
+        if session.expires_at_utc <= now_utc.astimezone(UTC):
+            clear_authenticated_session(streamlit_api.session_state)
+            streamlit_api.session_state[AUTH_MESSAGE_KEY] = "expired"
+            session = None
+        elif not is_session_valid(
+                session,
+                authorized_uids=config.authorized_firebase_uids,
+                now_utc=now_utc,
+        ):
+            clear_authenticated_session(streamlit_api.session_state)
+            streamlit_api.session_state[AUTH_MESSAGE_KEY] = "denied"
+            session = None
 
-    # if st.sidebar.button("Logout"):
-    # logout()
+    if session is None:
+        message = streamlit_api.session_state.pop(AUTH_MESSAGE_KEY, None)
+        if message == "expired":
+            streamlit_api.info("Your session expired. Please sign in again.")
+        elif message == "denied":
+            streamlit_api.error("Access denied. Please sign in again.")
+
+        try:
+            authentication = authentication_builder(
+                settings=AuthenticationSettings(
+                    firebase_api_key=config.firebase_api_key,
+                ),
+                widget_key_prefix="device_connectivity_auth",
+            )
+        except PackageConfigurationError as exc:
+            logger.error("Authentication setup rejected: %s", type(exc).__name__)
+            streamlit_api.error(
+                "Authentication is unavailable because configuration is invalid."
+            )
+            streamlit_api.stop()
+            return
+
+        result = authentication.login_form.render()
+        if result is None or not result.success:
+            streamlit_api.stop()
+            return
+
+        identity = result.identity
+        if identity is None or not is_authorized_administrator(
+                identity.uid,
+                config.authorized_firebase_uids,
+        ):
+            clear_authenticated_session(streamlit_api.session_state)
+            streamlit_api.error(
+                "Access denied. This account is not authorized to use this application."
+            )
+            streamlit_api.stop()
+            return
+
+        authorized_session = create_authenticated_session(
+            firebase_uid=identity.uid,
+            email=identity.email,
+            session_timeout_seconds=config.session_timeout_seconds,
+            now_utc=clock(),
+        )
+        store_authenticated_session(
+            streamlit_api.session_state,
+            authorized_session,
+        )
+        streamlit_api.rerun()
+        return
+
+    if streamlit_api.sidebar.button(
+            "Log out",
+            key="device_connectivity.logout",
+    ):
+        clear_authenticated_session(streamlit_api.session_state)
+        streamlit_api.rerun()
+        return
+
+    protected_renderer()
 
 
-def render_login_phase(authentication: AuthenticationContainer) -> None:
-    login_form = LoginForm(
-        auth_controller=authentication.auth_controller,
-        auth_presenter=authentication.auth_presenter,
+def render_protected_application() -> None:
+    """Construct customer-data services only after the security gate."""
+    from src.main.compose_root_config import load_runtime_config
+    from src.main.compose_root_application import (
+        AppContainer,
+        build_application_container,
     )
+    from src.main.streamlit_containers.compose_root_streamlit_sensing import (
+        build_sensing_page_dependencies,
+    )
+    from src.gui.streamlit.screens.sensing.sensing_dependencies import (
+        SensingPageDependencies,
+    )
+    from src.gui.streamlit.routing.router import render_router
 
-    login_form.render()
+    infrastructure = get_infrastructure_container()
+    app_container: AppContainer = build_application_container(infrastructure)
+    sensing_dependencies: SensingPageDependencies = (
+        build_sensing_page_dependencies(app_container=app_container)
+    )
+    render_router(sensing_dependencies=sensing_dependencies)
 
 
 @st.cache_resource
-def get_infrastructure_container() -> InfrastructureContainer:
-    runtime: RuntimeConfiguration = load_runtime_config()
+def get_infrastructure_container() -> Any:
+    from src.main.compose_root_config import load_runtime_config
+    from src.main.compose_root_infrastructure import build_infrastructure_container
 
+    runtime = load_runtime_config()
     return build_infrastructure_container(
         settings=runtime.settings,
         app_config=runtime.app_config,
-    )
-
-
-def run_app() -> None:
-    configure_logging()
-    configure_page()
-    initialize_session_state()
-
-    infrastructure: InfrastructureContainer = get_infrastructure_container()
-
-    bypass_authentication: bool = False
-
-    # --- AUTHENTICATION
-
-
-    if bypass_authentication:
-        raise RuntimeError()
-
-    else:
-        session: SessionContext = get_session_context()
-
-        if not session.is_authenticated:
-            authentication = build_authentication_container(
-                infrastructure=infrastructure,
-            )
-
-            render_login_phase(
-                authentication=authentication,
-            )
-
-            return
-
-    if session.user_context is None:
-        raise RuntimeError(
-            "Authenticated session is missing UserContext."
-        )
-
-    # --- APPLICATION COMPOSITION
-
-    app_container: AppContainer = build_application_container(
-        infrastructure=infrastructure,
-        user_context=session.user_context,
-    )
-
-    # --- AUTHORIZATION
-
-    session: SessionContext = ensure_access_scope(
-        session=session,
-        app_container=app_container,
-    )
-
-    # --- PAGE COMPOSITION
-
-
-    sensing_dependencies: SensingPageDependencies = (
-        build_sensing_page_dependencies(
-            app_container=app_container,
-        )
-    )
-
-    # --- ROUTING / RENDERING
-
-    render_authenticated_phase(
-        session=session,
-        app_container=app_container,
-        # dashboard_dependencies=dashboard_dependencies,
-        sensing_dependencies=sensing_dependencies,
     )
 
 

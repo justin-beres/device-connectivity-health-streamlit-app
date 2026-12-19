@@ -4,11 +4,6 @@ from dataclasses import dataclass
 
 # --- APPLICATION CONTEXT
 
-from src.application.context import (
-    UserContext,
-    # SessionContext,
-)
-
 # --- APPLICATION SERVICES
 
 from src.main.application_service_containers.fetch_repos_services import (
@@ -16,10 +11,6 @@ from src.main.application_service_containers.fetch_repos_services import (
 )
 
 # --- APPLICATION USE CASES
-
-from src.application.use_cases.access.build_access_scope_use_case import (
-    BuildAccessScopeUseCase,
-)
 
 from src.application.use_cases.sensing.sensing_admin.admin_profiles.get_device_admin_uc import (
     GetDeviceAdministrationUseCase,
@@ -62,10 +53,6 @@ from src.interface_adapters.presenters.sensing.sensing_admin.sensing_admin_prese
 class AppContainer:
     # --- ACCESS
 
-    user_context: UserContext
-
-    build_access_scope_use_case: BuildAccessScopeUseCase
-
     # --- DASHBOARD
 
     # build_main_dashboard_use_case: BuildMainDashboardUseCase
@@ -102,7 +89,6 @@ class AppContainer:
 
 def build_application_container(
         infrastructure: InfrastructureContainer,
-        user_context: UserContext,
 ) -> AppContainer:
     # --- ASSIGN REPOSITORIES
     _repo = FetchRepositoryService(
@@ -110,15 +96,6 @@ def build_application_container(
     )
     sensing_repos = infrastructure.sensing_repositories
 
-    # --- ACCESS RECORDS
-
-    build_access_scope = BuildAccessScopeUseCase(
-        fetch_user_tenant_membership_service=_repo.fetch_user_tenant_membership_service(),
-        fetch_user_tenant_role_assignment_service=_repo.fetch_user_tenant_role_assignment_service(),
-        fetch_role_permission_service=_repo.fetch_role_permission_service(),
-        fetch_user_resource_assignment_service=_repo.fetch_user_resource_assignment_service(),
-        fetch_role_resource_scope_service=_repo.fetch_role_resource_scope_service(),
-    )
     """
 
     # MAIN DASHBOARD
@@ -214,10 +191,6 @@ def build_application_container(
     )
 
     return AppContainer(
-        user_context=user_context,
-
-        build_access_scope_use_case=build_access_scope,
-
         # build_main_dashboard_use_case=build_main_dashboard,
         # main_dashboard_presenter=main_dashboard_presenter,
 
